@@ -1,0 +1,4 @@
+{
+    "AAPL": {"shares": 10, "avg_buy": 172.40},
+    "MSFT": {"shares": 5, "avg_buy": 290.00, "currency": "EUR", "add_below_pct": 8, "take_profit_pct": 30}
+}

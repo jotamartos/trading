@@ -1,0 +1,4 @@
+.venv/
+__pycache__/
+portfolio.json
+tickers_200b.json
