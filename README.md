@@ -18,6 +18,7 @@ against today's live price, and (optionally) asks Google Gemini to rank the cand
 3. **Pattern detection** (deterministic, no AI), first match wins:
    - **Bullish Engulfing**
    - **Hammer** (a red-body hammer is accepted but flagged as weaker)
+   - **Bullish Outside Bar** (green, low below the previous low, close above the previous high)
    - **Higher High / Higher Low**
 4. **Levels** – `buy_stop = high + 0.02`, `stop_loss = low - 0.02` of the signal candle.
 5. **Support / resistance** – swing-pivot levels clustered within 3% (≥ 3 touches, plus the
@@ -54,6 +55,7 @@ evaluated on the last **closed** candle; today's price is used only for confirma
 | `portfolio.py`      | Analysis of the stocks you hold (P/L vs. average price, add/trim hints) |
 | `lib.py`            | Shared helpers: patterns, support/resistance, live price, FX, confirmation |
 | `portfolio.example.json` | Template for your own `portfolio.json` (gitignored)             |
+| `etfs.example.json` | Template for your own `etfs.json` ETF watchlist (gitignored)         |
 | `update.py`         | Rebuilds `tickers_200b.json` (the >$200B universe)                   |
 | `tickers_200b.json` | Generated ticker list with market caps in $B                         |
 
@@ -92,6 +94,25 @@ candle pattern, support/resistance, and a rule-based hint:
 
 It is independent from the scanner: `ema-channel.py` does not read `portfolio.json`.
 
+## ETF watchlist
+
+`ema-channel.py` also scans a personal ETF watchlist after the stock scan. Copy
+`etfs.example.json` to `etfs.json` (gitignored) and list the ETFs as `"<Yahoo ticker>": "<label>"`:
+
+```json
+{"etfs": {"SPYL.DE": "SPDR S&P 500 UCITS (Xetra, EUR)"}}
+```
+
+Use the Yahoo Finance symbol including the exchange suffix (e.g. `SPYL.DE` for Xetra); bare
+tickers like `SPYL` usually don't resolve. Per ETF it:
+
+- they are merged into the stock list and analyzed exactly like stocks: a bullish pattern
+  (Hammer, Bullish Engulfing, Bullish Outside Bar, HHHL) below the EMA channel produces a signal that is printed and
+  included in the Gemini ranking.
+
+Notes: no state file is kept. Notifications are only printed when you run the script; schedule it
+with cron if you want a daily check.
+
 ## Setup
 
 ```bash
@@ -110,10 +131,11 @@ python3 ema-channel.py --news        # Gemini also searches news/earnings (slowe
 python3 analyze-ticker.py AAPL       # explain the verdict for one ticker
 python3 analyze-ticker.py AAPL --candles 10
 python3 portfolio.py                 # analyse the stocks you hold (reads portfolio.json)
+# ema-channel.py also reads etfs.json (if present) and analyzes those ETFs like stocks
 ```
 
-Run the scripts from this directory: they read/write `tickers_200b.json` and
-`portfolio.json` in the current working directory. Shared code lives in `lib.py`; the scripts
+Run the scripts from this directory: they read/write `tickers_200b.json`, `portfolio.json`,
+`etfs.json` in the current working directory. Shared code lives in `lib.py`; the scripts
 import it, so keep it next to them.
 
 ### Configuration

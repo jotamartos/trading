@@ -2,3 +2,4 @@
 __pycache__/
 portfolio.json
 tickers_200b.json
+etfs.json

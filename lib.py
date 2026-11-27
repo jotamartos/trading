@@ -34,6 +34,9 @@ def detect_pattern(prev, last):
         return "Bullish Engulfing"
     if is_hammer(last):  # also valid with a red body (weaker)
         return "Hammer" if green else "Hammer (red body)"
+    # dips below the previous low and closes above the previous high, whatever the previous color
+    if green and float(last['Low']) < float(prev['Low']) and float(last['Close']) > float(prev['High']):
+        return "Bullish Outside Bar"
     if green and float(last['High']) > float(prev['High']) and float(last['Low']) > float(prev['Low']):
         return "Higher High / Higher Low"
     return None
@@ -173,3 +176,17 @@ def confirm_with_current_price(price, buy_stop, stop_loss, close, ema_high):
     if price > close:
         return "in_favor"         # above yesterday's close but hasn't broken the buy stop yet
     return "against"              # below yesterday's close
+
+
+def trend_state(close_s, price=None):
+    """Trend label from daily closes: downtrend / below SMA200 / uptrend / pullback.
+    price defaults to the last close. Needs >= 50 closes (SMA200 parts need 200/220)."""
+    price = float(close_s.iloc[-1]) if price is None else price
+    sma50 = float(close_s.rolling(50).mean().iloc[-1])
+    sma200 = float(close_s.rolling(200).mean().iloc[-1]) if len(close_s) >= 200 else None
+    sma200_prev = float(close_s.rolling(200).mean().iloc[-21]) if len(close_s) >= 220 else None
+    if sma200 and price < sma200 and sma200_prev and sma200 < sma200_prev:
+        return "downtrend"
+    if sma200 and price < sma200:
+        return "below SMA200"
+    return "uptrend" if price > sma50 else "pullback"

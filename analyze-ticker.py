@@ -14,7 +14,7 @@ ok = lambda b: "OK  " if b else "FAIL"
 
 VERDICT_LEGEND = """=== LEGEND: verdicts ===
   FILTERED     The close is not below the EMA20 of highs (close >= EMA High): no pattern is searched.
-  DISCARDED    Passes the technical filter but there is no bullish pattern (engulfing, hammer, HH/HL).
+  DISCARDED    Passes the technical filter but there is no bullish pattern (engulfing, hammer, outside bar, HH/HL).
   SIGNAL       Passes the filter and has a bullish pattern: buy stop, stop loss and S/R are computed.
   INSUFFICIENT DATA  Fewer than 20 valid candles.
 ===========================
@@ -58,7 +58,14 @@ def check_patterns(prev, last):
         for n, b, d in conds:
             print(f"   [{ok(b)}] {n}: {d}")
 
-    print("3) Higher High / Higher Low")
+    print("3) Bullish Outside Bar")
+    conds = [("current candle green", green, f"close {c:.2f} > open {o:.2f}"),
+             ("low < previous low", l < pl, f"{l:.2f} < {pl:.2f}"),
+             ("close > previous high", c > ph, f"{c:.2f} > {ph:.2f}")]
+    for n, b, d in conds:
+        print(f"   [{ok(b)}] {n}: {d}")
+
+    print("4) Higher High / Higher Low")
     conds = [("current candle green", green, f"close {c:.2f} > open {o:.2f}"),
              ("high > previous high", h > ph, f"{h:.2f} > {ph:.2f}"),
              ("low > previous low", l > pl, f"{l:.2f} > {pl:.2f}")]

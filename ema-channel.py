@@ -7,7 +7,8 @@ import yfinance as yf
 import pandas as pd
 
 from lib import (confirm_with_current_price, detect_pattern, get_current_price,
-                 get_eurusd_rate, support_resistance, today_bar_incomplete)
+                 get_eurusd_rate, support_resistance, today_bar_incomplete,
+                 trend_state)
 
 # Comma-separated list; if one model runs out of quota (429) the next one is used
 MODELS = [m.strip() for m in os.environ.get(
@@ -37,6 +38,17 @@ LEGEND = """=== LEGEND: confirmation with today's price ===
   UNCONFIRMED   No price for today (market closed or no data).
 =================================================
 """
+
+
+ETF_FILE = "etfs.json"
+
+
+def load_etfs():
+    try:
+        with open(ETF_FILE, "r", encoding="utf-8") as f:
+            return json.load(f).get("etfs", {})
+    except FileNotFoundError:
+        return {}
 
 
 def format_prices(symbol, buy_stop, stop_loss, eurusd_rate):
@@ -141,7 +153,7 @@ risk/reward, and "confirmation_today": confirmed = today's price already above t
 recovered = above the buy stop and already above ema_high (price recovered the channel; late entry, worse risk/reward, do not treat it as a buy),
 in_favor = above the close without breaking the buy stop, against = below the close, invalidated = below the stop loss,
 unconfirmed = no price for today; penalize against/invalidated){" and look up recent news, upcoming earnings and sector context" if news else ""}.
-"pattern": Bullish Engulfing | Hammer | Hammer (red body, weaker) | Higher High / Higher Low.
+"pattern": Bullish Engulfing | Hammer | Hammer (red body, weaker) | Bullish Outside Bar | Higher High / Higher Low.
 A hammer is a single-candle reversal pattern: its low is the stop loss. With "hammer_at_support" = true
 its low touches a support (±3%), which strengthens the setup; without a nearby support, treat it with caution.
 A hammer with a high risk % (long wick) must be penalized if the resulting rr_ratio is low.
@@ -198,15 +210,19 @@ if __name__ == "__main__":
     eurusd_rate = get_eurusd_rate()
     print(f"Current EUR/USD rate: {eurusd_rate:.4f}\n")
 
-    tickers = load_tickers()
+    stock_list = load_tickers()
+    etf_list = [e for e in load_etfs() if e not in stock_list]  # ETFs are analyzed as stocks
+    tickers = stock_list + etf_list
+    signals = []
     if tickers:
         print(f"\nDownloading data for {len(tickers)} assets in a single request...\n")
         data = yf.download(tickers, period="6mo", interval="1d", group_by="ticker",
                            threads=True, progress=False)
         stats = {"filtered_out": 0, "signal": 0, "discarded": 0,
                  "insufficient_data": 0, "error": 0}
-        signals = []
         for ticker in tickers:
+            if etf_list and ticker == etf_list[0]:
+                print("\n------------ ETFs ------------")
             try:
                 result, signal = analyze(ticker, data[ticker], eurusd_rate)
                 if signal:
@@ -227,6 +243,7 @@ if __name__ == "__main__":
         print(f"    * Valid signals: {stats['signal']}")
         print("=" * 40)
 
+    if tickers or signals:
         if signals and not args.no_ai:
             models_str = ", ".join(MODELS)
             web = ", with web search" if args.news else ""

@@ -86,21 +86,13 @@ def analyze_position(sym, pos, df, eurusd):
 
     sma50 = float(close_s.rolling(50).mean().iloc[-1])
     sma200 = float(close_s.rolling(200).mean().iloc[-1]) if len(df) >= 200 else None
-    sma200_prev = float(close_s.rolling(200).mean().iloc[-21]) if len(df) >= 220 else None
     ema_high = float(df['High'].ewm(span=20, adjust=False).mean().iloc[-1])
     high52 = float(df['High'].tail(252).max())
     r = rsi(close_s)
     pattern = lib.detect_pattern(df.iloc[-2], df.iloc[-1])
     resistance, support = lib.support_resistance(df.tail(126), price, price)
 
-    if sma200 and price < sma200 and sma200_prev and sma200 < sma200_prev:
-        trend = "downtrend"
-    elif sma200 and price < sma200:
-        trend = "below SMA200"
-    elif price > sma50:
-        trend = "uptrend"
-    else:
-        trend = "pullback"
+    trend = lib.trend_state(close_s, price)
 
     currency = yf.Ticker(sym).fast_info.get('currency', 'USD')
     paid_cur = str(pos.get("currency") or currency).upper()

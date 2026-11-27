@@ -1,0 +1,9 @@
+{
+    "etfs": {
+        "SPYL.DE": "SPDR S&P 500 UCITS (Xetra, EUR)",
+        "JEQP.DE": "JPM Nasdaq Equity Premium Income (Xetra, EUR)",
+        "LYP6.DE": "Amundi Core Stoxx Europe 600 (Xetra, EUR)",
+        "JEEP.DE": "JPM Global Equity Premium Income (Xetra, EUR)",
+        "10AF.DU": "Amundi MSCI EM Asia (Dusseldorf; Yahoo has <50 bars of history so far)"
+    }
+}
